@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Python Clinic: 15 Easy Levels</title>
+<meta name="claude:search" content="A beginner Python game with 15 short levels set in a clinic waiting room. Each level teaches one idea (lists, append, insert, pop, strip, loops) by tapping a word to fill a blank in the code, then showing the result. Looks like a friendly dark code editor with a level map and stars.">
+<style>
+:root{--bg:#0f1720;--panel:#18232f;--panel2:#233244;--text:#e6edf3;--muted:#98a8b8;--accent:#5eead4;--warm:#fbbf24;--bad:#fb7185;--ok:#34d399;--line:#304256;--code:#0a1118;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f1f5f9;--panel:#fff;--panel2:#e6edf5;--text:#102030;--muted:#526476;--accent:#0f766e;--warm:#b45309;--bad:#be123c;--ok:#047857;--line:#cbd5e1;--code:#f8fafc}}
+:root[data-theme="dark"]{--bg:#0f1720}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 "Segoe UI",system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px}
+h1{margin:0;font-size:20px}
+.score{font-weight:700;color:var(--warm)}
+#map{display:flex;gap:6px;flex-wrap:wrap;padding:0 18px 8px}
+.lv{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--panel);color:var(--text);font:600 15px inherit;cursor:pointer}
+.lv.cur{border-color:var(--accent);box-shadow:0 0 0 3px rgba(94,234,212,.3)}
+.lv.done{background:var(--ok);color:#03150e;border-color:var(--ok)}
+.lv:disabled{opacity:.35;cursor:not-allowed}
+.sep{width:2px;background:var(--line);margin:0 4px}
+main{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;padding:8px 18px 24px;max-width:1100px;margin:auto}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+.world{color:var(--warm);font-size:14px;margin:0}
+h2{margin:2px 0 8px;font-size:22px}
+.learn{background:var(--panel2);border-left:4px solid var(--accent);padding:10px 12px;border-radius:6px;margin:8px 0 14px}
+pre.code{margin:0;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px;font:15px/1.7 Consolas,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.blank{display:inline-block;min-width:3.2ch;text-align:center;border-bottom:3px solid var(--warm);color:var(--warm);font-weight:700}
+.blank.ok{color:var(--ok);border-color:var(--ok)}
+.opts{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.opt{background:var(--panel2);color:var(--text);border:2px solid var(--line);border-radius:10px;padding:12px 18px;font:600 16px Consolas,Menlo,monospace;cursor:pointer;min-height:48px}
+.opt:hover{border-color:var(--accent)}
+.opt.no{background:var(--bad);color:#2a0610;border-color:var(--bad)}
+.opt.ok{background:var(--ok);color:#03150e;border-color:var(--ok)}
+button.go{background:var(--accent);color:#04201c;border:0;border-radius:10px;padding:12px 20px;font:700 16px inherit;cursor:pointer;margin:6px 8px 0 0}
+button.go.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+.msg{margin-top:10px;min-height:26px}
+.out{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px;min-height:56px;font:15px Consolas,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+h3{margin:0 0 8px;font-size:15px;color:var(--warm)}
+.chip{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 14px;margin:3px}
+.chip i{color:var(--muted);font-style:normal;font-size:12px;margin-right:6px}
+.muted{color:var(--muted);font-size:14px}
+.stars{color:var(--warm);letter-spacing:2px}
+.line{display:block;width:100%;text-align:left;margin:5px 0;background:var(--code);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:15px Consolas,Menlo,monospace;cursor:pointer}
+.line.sel{opacity:.3}
+</style>
+</head>
+<body>
+<header><h1>Python Clinic: 15 easy levels</h1><div class="score">Stars: <span id="score">0</span> / 45</div></header>
+<div id="map" aria-label="Level map"></div>
+<main>
+<section class="card" id="lesson"></section>
+<aside class="card">
+<h3>Waiting room</h3><div id="queue" class="muted">The room is empty.</div>
+<h3 style="margin-top:16px">Terminal</h3><div class="out" id="term">Pick the missing word to run the code.</div>
+<button class="go alt" style="margin-top:14px" onclick="resetAll()">Start over</button>
+</aside>
+</main>
+<script>
+function repr(v){if(Array.isArray(v))return"["+v.map(repr).join(", ")+"]";if(typeof v==="string")return"'"+v+"'";if(v===true)return"True";if(v===false)return"False";return String(v);}
+function run(code){
+  const vars={},out=[];
+  function get(n){if(!(n in vars))throw"NameError: '"+n+"' is not defined";return vars[n];}
+  function ev(e){e=e.trim();let m;
+    if(e==="[]")return[];
+    if((m=e.match(/^\[(.*)\]$/)))return m[1].split(",").map(ev);
+    if((m=e.match(/^(['"])(.*)\1$/)))return m[2];
+    if(/^-?\d+$/.test(e))return parseInt(e,10);
+    if((m=e.match(/^len\((\w+)\)$/)))return get(m[1]).length;
+    if((m=e.match(/^(.+?)\s+in\s+(\w+)$/)))return get(m[2]).includes(ev(m[1]));
+    if((m=e.match(/^(\w+)\.pop\((.*)\)$/))){const l=get(m[1]);if(!l.length)throw"IndexError: pop from empty list";return l.splice(m[2]===""?l.length-1:ev(m[2]),1)[0];}
+    if((m=e.match(/^(.+?)\.strip\(\)$/)))return String(ev(m[1])).trim();
+    if((m=e.match(/^(.+?)\.title\(\)$/)))return String(ev(m[1])).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+    if(/^\w+$/.test(e))return get(e);
+    throw"cannot read '"+e+"'";}
+  try{code.split("\n").forEach(raw=>{const s=raw.trim();if(!s||s[0]==="#")return;let m;
+    if((m=s.match(/^(\w+)\s*=\s*(.+)$/))){vars[m[1]]=ev(m[2]);return;}
+    if((m=s.match(/^(\w+)\.append\((.+)\)$/))){get(m[1]).push(ev(m[2]));return;}
+    if((m=s.match(/^(\w+)\.insert\((.+?),(.+)\)$/))){get(m[1]).splice(ev(m[2]),0,ev(m[3]));return;}
+    if((m=s.match(/^(\w+)\.remove\((.+)\)$/))){const l=get(m[1]),k=l.indexOf(ev(m[2]));if(k<0)throw"ValueError: not in list";l.splice(k,1);return;}
+    if((m=s.match(/^print\((.*)\)$/))){const a=ev(m[1]);out.push(typeof a==="string"?a:repr(a));return;}
+    throw"I do not understand: "+s;});}
+  catch(err){return{out,vars,err:String(err)};}
+  return{out,vars};}
+
+// W: 0 lists, 1 names, 2 decisions and loops, 3 final
+const W=["World 1: Lists","World 2: Clean names","World 3: Decisions and loops","Final mission"];
+const L=[
+{w:0,t:"Make a waiting list",learn:"A list holds many values in one variable. We make one with square brackets.",code:"patients = ___",o:["[]","()","{}"],a:0,hint:"Square brackets [] make a list. An empty pair means no patients yet.",run:1},
+{w:0,t:"append: add at the end",learn:"append() puts a new item at the END of the list, like a new patient joining the line.",code:"patients = []\npatients.___('Sara')",o:["append","pop","len"],a:0,hint:"Which word means 'add to the end'?",run:1},
+{w:0,t:"Add a second patient",learn:"Each append adds one more item after the others.",code:"patients = ['Sara']\npatients.___('Ahmad')\nprint(patients)",o:["remove","append","insert"],a:1,hint:"Ahmad waits after Sara, so he goes at the end.",run:1},
+{w:0,t:"insert: skip the line",learn:"insert(position, item) adds at a chosen spot. Position 0 is the front. Use it for urgent patients.",code:"patients = ['Sara', 'Ahmad']\npatients.insert(___, 'Ali')\nprint(patients)",o:["0","1","2"],a:0,hint:"Index 0 is the first place in the list.",run:1},
+{w:0,t:"len: count patients",learn:"len() tells you how many items a list has.",code:"patients = ['Ali', 'Sara', 'Ahmad']\nprint(___(patients))",o:["pop","len","print"],a:1,hint:"len is short for length.",run:1},
+{w:0,t:"pop: call the first patient",learn:"pop(0) takes out the first item AND gives it back to you.",code:"patients = ['Ali', 'Sara']\nfirst = patients.___(0)\nprint(first)\nprint(patients)",o:["append","pop","len"],a:1,hint:"We want to remove the first patient and see who it was.",run:1},
+{w:0,t:"remove: by name",learn:"remove('Sara') deletes the item named Sara, wherever it is. pop(0) deletes by position.",code:"patients = ['Ali', 'Sara', 'Ahmad']\npatients.___('Sara')\nprint(patients)",o:["insert","len","remove"],a:2,hint:"Sara leaves the clinic. Which word deletes a named item?",run:1},
+{w:1,t:"strip: remove extra spaces",learn:"People type spaces by mistake. strip() cuts spaces from both ends of text.",code:"name = '  sara  '.___()\nprint(name)",o:["strip","title","len"],a:0,hint:"Which word strips the spaces away?",run:1},
+{w:1,t:"title: fix the capitals",learn:"title() makes each word start with a capital letter, so sara, SARA and Sara all become Sara.",code:"name = 'sARA'.___()\nprint(name)",o:["strip","title","pop"],a:1,hint:"We want a capital first letter, like a title.",run:1},
+{w:1,t:"in: is she waiting?",learn:"'Sara' in patients answers True or False. It stops us adding the same patient twice.",code:"patients = ['Sara', 'Ahmad']\nprint('Sara' ___ patients)",o:["=","in","+"],a:1,hint:"We are asking: is Sara inside the list?",run:1},
+{w:2,t:"if: make a choice",learn:"if runs code only when a condition is true. Here we check that at least one patient is waiting.",code:"patients = ['Sara']\nif len(patients) ___ 0:\n    print('Someone is waiting')\nelse:\n    print('Empty room')",o:[">","<","=="],a:0,hint:"One patient is more than zero.",out:"Someone is waiting",list:["Sara"]},
+{w:2,t:"for: visit everyone",learn:"A for loop repeats the same steps for every item in a list.",code:"patients = ['Ali', 'Sara']\nfor p in ___:\n    print(p)",o:["patients","len(patients)","'patients'"],a:0,hint:"We loop over the list itself.",out:"Ali\nSara",list:["Ali","Sara"]},
+{w:2,t:"while True and break",learn:"while True keeps the clinic menu open. break stops it when the user chooses Exit.",code:"while True:\n    choice = input('Choice: ')\n    if choice == '5':\n        ___\nprint('Clinic closed')",o:["break","print","pop"],a:0,hint:"Which word breaks out of the loop?",out:"Clinic closed",list:[]},
+{w:2,t:"== compares",learn:"One = stores a value. Two == compares two values and answers True or False.",code:"choice = '5'\nif choice ___ '5':\n    print('Closing')",o:["=","==","!="],a:1,hint:"We want to ask: are these two equal?",out:"Closing",list:[]},
+{w:3,t:"Build the whole queue",learn:"Tap the lines in the right order. Sara arrives, then Ahmad, then urgent Ali goes first.",arr:["patients.insert(0, 'Ali')","patients = []","print(patients)","patients.append('Ahmad')","patients.append('Sara')"],ok:["patients = []","patients.append('Sara')","patients.append('Ahmad')","patients.insert(0, 'Ali')","print(patients)"],hint:"First make the list, then add people, and print last."}
+];
+const KEY="pyclinic-v2";
+let cur=0,done={},tries=0,pick=[];
+try{const s=localStorage.getItem(KEY);if(s){done=JSON.parse(s)||{};}}catch(e){}
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(done));}catch(e){}}
+function total(){return Object.values(done).reduce((a,b)=>a+b,0);}
+function firstOpen(){for(let i=0;i<L.length;i++)if(!done[i])return i;return L.length-1;}
+function drawMap(){
+  $("score").textContent=total();$("map").innerHTML="";
+  L.forEach((l,i)=>{
+    if(i>0&&L[i-1].w!==l.w){const s=document.createElement("span");s.className="sep";$("map").appendChild(s);}
+    const b=document.createElement("button");b.className="lv"+(done[i]?" done":"")+(i===cur?" cur":"");
+    b.textContent=i+1;b.disabled=i>firstOpen();b.title=l.t;b.setAttribute("aria-label","Level "+(i+1)+": "+l.t);
+    b.onclick=()=>load(i);$("map").appendChild(b);});
+}
+function showList(list){
+  const q=$("queue");q.innerHTML="";
+  if(!Array.isArray(list)||!list.length){q.textContent="The room is empty.";return;}
+  list.forEach((p,i)=>{const c=document.createElement("span");c.className="chip";const x=document.createElement("i");x.textContent="#"+i;c.appendChild(x);c.appendChild(document.createTextNode(String(p)));q.appendChild(c);});
+}
+function setTerm(t,err){const e=$("term");e.textContent=t;e.style.color=err?"var(--bad)":"";}
+function codeEl(code,fill,okState){
+  const pre=document.createElement("pre");pre.className="code";
+  const parts=code.split("___");
+  parts.forEach((p,i)=>{pre.appendChild(document.createTextNode(p));
+    if(i<parts.length-1){const s=document.createElement("span");s.className="blank"+(fill?" ok":"");s.textContent=fill||"___";pre.appendChild(s);}});
+  return pre;
+}
+function load(i){
+  cur=i;tries=0;pick=[];drawMap();showList([]);setTerm("Pick the missing word to run the code.");
+  const l=L[i],box=$("lesson");box.innerHTML="";
+  const w=document.createElement("p");w.className="world";w.textContent=W[l.w]+" · level "+(i+1)+" of "+L.length;box.appendChild(w);
+  const h=document.createElement("h2");h.textContent=l.t;box.appendChild(h);
+  const n=document.createElement("div");n.className="learn";n.textContent=l.learn;box.appendChild(n);
+  const msg=document.createElement("div");msg.className="msg";msg.id="msg";
+  if(l.arr){arrLevel(l,box,msg);box.appendChild(msg);return;}
+  const holder=document.createElement("div");holder.appendChild(codeEl(l.code));box.appendChild(holder);
+  const row=document.createElement("div");row.className="opts";
+  l.o.forEach((t,k)=>{const b=document.createElement("button");b.className="opt";b.textContent=t;
+    b.onclick=()=>choose(l,k,b,holder,row,msg);row.appendChild(b);});
+  box.appendChild(row);msg.textContent="Tap the word that fits the blank.";box.appendChild(msg);
+}
+function choose(l,k,b,holder,row,msg){
+  tries++;
+  if(k!==l.a){b.classList.add("no");b.disabled=true;msg.textContent="Not this one. "+l.hint+" Try again.";return;}
+  b.classList.add("ok");row.querySelectorAll(".opt").forEach(x=>x.disabled=true);
+  holder.innerHTML="";holder.appendChild(codeEl(l.code,l.o[k]));
+  if(l.run){const r=run(l.code.replace("___",l.o[k]));setTerm(r.err||r.out.join("\n")||"(no output)",!!r.err);
+    const last=Object.values(r.vars||{}).filter(Array.isArray).pop();showList(last);}
+  else{setTerm(l.out);showList(l.list);}
+  finish(l,msg);
+}
+function finish(l,msg){
+  const stars=tries===1?3:tries===2?2:1;
+  if(!done[cur]||done[cur]<stars)done[cur]=stars;save();drawMap();
+  msg.innerHTML="";
+  const t=document.createElement("p");t.innerHTML='<span class="stars">'+"★".repeat(stars)+"☆".repeat(3-stars)+"</span> Well done!";msg.appendChild(t);
+  const nb=document.createElement("button");nb.className="go";
+  if(cur<L.length-1){nb.textContent="Next level";nb.onclick=()=>load(cur+1);}
+  else{nb.textContent="See my result";nb.onclick=end;}
+  msg.appendChild(nb);
+}
+function arrLevel(l,box,msg){
+  const list=document.createElement("div");
+  const prog=document.createElement("pre");prog.className="code";prog.textContent="(tap lines below)";
+  l.arr.forEach(t=>{const b=document.createElement("button");b.className="line";b.textContent=t;
+    b.onclick=()=>{if(b.classList.contains("sel"))return;b.classList.add("sel");pick.push(t);prog.textContent=pick.join("\n");};list.appendChild(b);});
+  box.appendChild(list);
+  const h=document.createElement("h3");h.textContent="Your program";h.style.marginTop="12px";box.appendChild(h);box.appendChild(prog);
+  const go=document.createElement("button");go.className="go";go.textContent="Run";
+  go.onclick=()=>{tries++;
+    const r=run(pick.join("\n"));
+    if(r.err){msg.textContent=r.err+". "+l.hint;return;}
+    showList(r.vars.patients);setTerm(r.out.join("\n"));
+    if(JSON.stringify(pick)===JSON.stringify(l.ok))finish(l,msg);
+    else msg.textContent="It ran, but the order is not right yet. Who should be first in line?";};
+  const rs=document.createElement("button");rs.className="go alt";rs.textContent="Reset";rs.onclick=()=>load(cur);
+  box.appendChild(go);box.appendChild(rs);
+}
+function end(){
+  const box=$("lesson");box.innerHTML="";
+  const h=document.createElement("h2");h.textContent="You finished the clinic!";box.appendChild(h);
+  const p=document.createElement("p");p.textContent="You earned "+total()+" of 45 stars. You can now make a list, add, count, remove, clean names, and use if, for, while and ==.";box.appendChild(p);
+  const b=document.createElement("button");b.className="go";b.textContent="Replay a level for more stars";b.onclick=()=>load(0);box.appendChild(b);
+}
+function resetAll(){done={};save();load(0);}
+load(firstOpen());
+</script>
+</body>
+</html>
